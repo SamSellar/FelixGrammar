@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minecraft Grammar: Survive the Night</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--dirt:#8B6914;--grass:#5D9E2F;--stone:#888;--wood:#A0522D;--sky:#87CEEB;--night:#0a0a1a;--gold:#FFD700;--diamond:#4FC3F7;--green:#4CAF50;--red:#f44336;--orange:#FF9800;--purple:#9C27B0;--text:#fff;--panel:rgba(0,0,0,.75);--radius:4px;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Nunito',sans-serif;background:var(--night);color:var(--text);min-height:100vh;overflow-x:hidden;}
+.px{font-family:'Press Start 2P',monospace;}
+.stars{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.star{position:absolute;background:#fff;animation:twinkle var(--d,2s) ease-in-out infinite;}
+@keyframes twinkle{0%,100%{opacity:.2;}50%{opacity:1;}}
+.screen{display:none;position:relative;z-index:1;min-height:100vh;}
+.screen.active{display:flex;flex-direction:column;align-items:center;}
+
+/* INTRO */
+#intro{justify-content:center;gap:16px;padding:26px 16px 42px;text-align:center;background:linear-gradient(180deg,#1a1a2e 0%,#16213e 40%,#0f3460 70%,#1a472a 100%);}
+.mc-logo{font-size:66px;filter:drop-shadow(4px 4px 0 #000);animation:logoFloat 2s ease-in-out infinite;}
+@keyframes logoFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+h1.mc-title{font-family:'Press Start 2P',monospace;font-size:clamp(13px,3.2vw,24px);color:var(--grass);text-shadow:4px 4px 0 #000,2px 2px 0 #2d5a1b;line-height:1.7;letter-spacing:1px;}
+.mc-sub{font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.6vw,11px);color:var(--gold);letter-spacing:2px;}
+.dirt-panel{background:var(--panel);border:4px solid var(--dirt);border-radius:var(--radius);outline:2px solid #5a3e00;padding:16px 20px;max-width:580px;width:100%;font-size:14px;line-height:1.88;color:#ddd;}
+.dirt-panel strong{color:var(--gold);}
+.dirt-panel em{color:#4ade80;font-style:normal;font-weight:800;}
+.day-bar-wrap{width:100%;max-width:580px;display:flex;flex-direction:column;gap:5px;}
+.day-bar-label{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--gold);display:flex;justify-content:space-between;}
+.day-bar-track{height:18px;background:#111;border:3px solid #444;border-radius:2px;overflow:hidden;}
+.day-bar-fill{height:100%;background:linear-gradient(90deg,#FFD700,#FFA500,#FF6B00);transition:width .8s ease;}
+.name-wrap{display:flex;flex-direction:column;gap:8px;align-items:center;}
+.name-wrap label{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--grass);letter-spacing:1px;}
+.mc-input{background:#222;border:3px solid var(--grass);border-radius:2px;color:#fff;font-family:'Nunito',sans-serif;font-size:18px;font-weight:800;padding:10px 20px;text-align:center;outline:none;width:280px;transition:border-color .2s;}
+.mc-input:focus{border-color:var(--gold);}
+.mc-btn{font-family:'Press Start 2P',monospace;font-size:13px;letter-spacing:1px;padding:12px 30px;border:none;border-radius:2px;cursor:pointer;background:var(--grass);color:#fff;box-shadow:0 4px 0 #2d5a1b,inset 0 1px 0 rgba(255,255,255,.2);transition:transform .1s,box-shadow .1s;text-shadow:1px 1px 0 #000;}
+.mc-btn:hover{transform:translateY(-2px);box-shadow:0 6px 0 #2d5a1b;}
+.mc-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #2d5a1b;}
+.speak-mc{display:inline-flex;align-items:center;gap:8px;font-family:'Press Start 2P',monospace;font-size:8px;letter-spacing:1px;padding:8px 15px;border:3px solid #4FC3F7;border-radius:2px;background:transparent;color:#4FC3F7;cursor:pointer;transition:background .2s;}
+.speak-mc:hover{background:rgba(79,195,247,.1);}
+.speak-mc.speaking{animation:speakPulse 1s infinite;}
+.speak-mc.paused{border-color:var(--gold);color:var(--gold);}
+@keyframes speakPulse{0%,100%{box-shadow:0 0 0 0 rgba(79,195,247,.4);}50%{box-shadow:0 0 0 8px transparent;}}
+.tts-note{font-family:'Press Start 2P',monospace;font-size:7px;color:#555;max-width:320px;text-align:center;line-height:1.9;}
+
+/* MAP */
+#mapScreen{justify-content:flex-start;padding:0;background:linear-gradient(180deg,#1a1a2e 0%,#0f3460 30%,#1a3a1a 80%,#111 100%);}
+.map-header{width:100%;background:rgba(0,0,0,.92);border-bottom:4px solid var(--dirt);padding:9px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:20;}
+.map-title{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--grass);letter-spacing:1px;}
+.header-day-bar{display:flex;align-items:center;gap:8px;flex:1;max-width:300px;}
+.header-day-track{flex:1;height:12px;background:#111;border:2px solid #444;overflow:hidden;}
+.header-day-fill{height:100%;background:linear-gradient(90deg,#FFD700,#FF6B00);transition:width .8s ease;}
+.header-day-label{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--gold);white-space:nowrap;}
+.done-count{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--diamond);}
+.map-body{width:100%;max-width:900px;margin:0 auto;padding:14px 11px 40px;}
+.zone-label{font-family:'Press Start 2P',monospace;font-size:8px;letter-spacing:2px;color:#666;display:flex;align-items:center;gap:10px;margin:18px 0 9px;}
+.zone-line{flex:1;height:2px;background:repeating-linear-gradient(90deg,#333 0,#333 6px,transparent 6px,transparent 10px);}
+.station-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px;}
+
+/* CARDS */
+.station-card{border:3px solid #444;border-radius:2px;padding:13px 11px;cursor:pointer;display:flex;flex-direction:column;gap:7px;position:relative;overflow:hidden;transition:transform .15s,border-color .2s,box-shadow .15s;outline:1px solid #1a1a1a;}
+.station-card:hover{transform:translateY(-3px) scale(1.02);border-color:var(--gold);box-shadow:0 6px 18px rgba(0,0,0,.6),0 0 10px rgba(255,215,0,.2);}
+.station-card.done{border-color:var(--diamond);}
+.task-card-mc{background:linear-gradient(160deg,#1a2e1a,#111a11);border-color:#3a5a3a;}
+.task-card-mc:hover{border-color:var(--grass);}
+.game-card-mc{background:linear-gradient(160deg,#2e1a1a,#1a1111);border-color:#5a2020;}
+.game-card-mc:hover{border-color:var(--orange);box-shadow:0 6px 18px rgba(0,0,0,.6),0 0 10px rgba(255,152,0,.3);}
+.game-card-mc.done{border-color:var(--gold);}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:5px;}
+.card-emoji{font-size:24px;line-height:1;}
+.card-badge{font-family:'Press Start 2P',monospace;font-size:6px;padding:3px 6px;border-radius:1px;border:2px solid;letter-spacing:.3px;white-space:nowrap;}
+.badge-task{background:rgba(93,158,47,.2);color:var(--grass);border-color:var(--grass);}
+.badge-game{background:rgba(255,152,0,.2);color:var(--orange);border-color:var(--orange);}
+.badge-yr2{background:rgba(156,39,176,.2);color:#ce93d8;border-color:#9c27b0;}
+.done-gem{position:absolute;top:6px;right:6px;font-size:15px;}
+.card-title{font-family:'Press Start 2P',monospace;font-size:8px;color:#fff;line-height:1.6;letter-spacing:.3px;}
+.card-topic{font-size:10px;color:#777;font-weight:700;}
+
+/* MODALS */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:50;align-items:center;justify-content:center;padding:12px;}
+.modal-overlay.open{display:flex;}
+.mc-modal{background:#1a1a1a;border:4px solid var(--dirt);border-radius:2px;outline:2px solid #5a3e00;width:100%;max-width:640px;max-height:93vh;overflow-y:auto;box-shadow:0 0 50px rgba(0,0,0,.9);display:flex;flex-direction:column;animation:mcIn .25s ease;}
+@keyframes mcIn{from{opacity:0;transform:scale(.95);}to{opacity:1;transform:scale(1);}}
+.mc-modal-head{padding:13px 15px;border-bottom:3px solid var(--dirt);display:flex;align-items:flex-start;gap:11px;position:sticky;top:0;background:#111;z-index:2;}
+.mc-head-emoji{font-size:28px;flex-shrink:0;}
+.mc-head-text{flex:1;}
+.mc-head-title{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--gold);line-height:1.6;letter-spacing:.5px;}
+.mc-head-topic{font-size:11px;color:#777;font-weight:700;margin-top:3px;}
+.mc-close{width:28px;height:28px;border:2px solid #555;background:#222;color:#888;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .15s;}
+.mc-close:hover{background:#333;color:#fff;}
+.mc-modal-body{padding:15px;display:flex;flex-direction:column;gap:11px;}
+.mc-modal-footer{padding:11px 15px;border-top:3px solid var(--dirt);display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;position:sticky;bottom:0;background:#111;}
+.mc-level-tag{font-family:'Press Start 2P',monospace;font-size:7px;padding:4px 9px;border:2px solid;border-radius:1px;align-self:flex-start;}
+.mc-instr{background:#222;border-left:4px solid var(--grass);padding:11px 13px;font-size:14px;line-height:1.8;color:#ddd;}
+.mc-instr strong{color:var(--gold);}
+.mc-example{font-family:'Press Start 2P',monospace;font-size:8px;color:#4FC3F7;background:#111;border:2px solid #333;padding:9px 11px;margin-top:7px;display:block;line-height:2;letter-spacing:.3px;}
+.mc-book{display:flex;align-items:center;gap:9px;background:rgba(255,152,0,.1);border:2px solid var(--orange);padding:9px 12px;font-size:13px;font-weight:800;color:var(--orange);}
+.mc-tasks{display:flex;flex-direction:column;gap:7px;counter-reset:mtc;}
+.mc-task-item{background:#222;border:2px solid #333;padding:10px 13px 10px 36px;font-size:14px;line-height:1.75;color:#ddd;counter-increment:mtc;position:relative;}
+.mc-task-item::before{content:counter(mtc);position:absolute;left:9px;top:9px;font-family:'Press Start 2P',monospace;font-size:9px;color:var(--grass);background:#111;border:2px solid var(--grass);width:18px;height:18px;display:flex;align-items:center;justify-content:center;}
+.mc-task-item strong{color:var(--gold);}
+.mc-task-item em{color:#4FC3F7;font-style:normal;font-weight:800;}
+.mc-word-bank{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+.mc-word-bank span{background:#111;border:2px solid #4FC3F7;padding:2px 8px;font-size:13px;font-weight:800;color:#4FC3F7;}
+.mc-self-check{background:rgba(76,175,80,.07);border:2px solid #4CAF50;padding:11px 12px;}
+.mc-self-check-title{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--green);margin-bottom:7px;letter-spacing:.5px;}
+.mc-check-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:#ccc;padding:3px 0;cursor:pointer;user-select:none;}
+.mc-check-item input{width:15px;height:15px;accent-color:var(--green);flex-shrink:0;margin-top:2px;}
+.mc-check-item.checked{color:var(--green);}
+.mc-speak-btn{display:inline-flex;align-items:center;gap:6px;font-family:'Press Start 2P',monospace;font-size:7px;letter-spacing:.5px;padding:7px 13px;border:2px solid #4FC3F7;background:transparent;color:#4FC3F7;cursor:pointer;transition:background .2s;}
+.mc-speak-btn:hover{background:rgba(79,195,247,.08);}
+.mc-speak-btn.speaking{animation:speakPulse 1s infinite;}
+.mc-speak-btn.paused{border-color:var(--gold);color:var(--gold);}
+.mc-done-btn{font-family:'Press Start 2P',monospace;font-size:9px;letter-spacing:.5px;padding:10px 20px;border:none;cursor:pointer;background:var(--grass);color:#fff;box-shadow:0 3px 0 #2d5a1b;transition:transform .1s;text-shadow:1px 1px 0 #000;}
+.mc-done-btn:hover{transform:translateY(-2px);}
+.mc-done-btn.yr2{background:var(--purple);box-shadow:0 3px 0 #4a0080;}
+.mc-back-btn{font-family:'Press Start 2P',monospace;font-size:8px;padding:8px 14px;border:2px solid #555;background:transparent;color:#aaa;cursor:pointer;}
+.mc-back-btn:hover{background:#222;}
+.mc-already-done{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--diamond);}
+
+/* GAME MODAL */
+.game-mc-modal{background:#111;border:4px solid var(--orange);border-radius:2px;outline:2px solid #7a4000;width:100%;max-width:620px;max-height:93vh;overflow-y:auto;box-shadow:0 0 50px rgba(0,0,0,.95),0 0 18px rgba(255,152,0,.2);display:flex;flex-direction:column;animation:mcIn .25s ease;}
+.game-mc-head{padding:13px 15px;border-bottom:3px solid var(--orange);display:flex;align-items:center;gap:11px;background:#0a0a0a;position:sticky;top:0;z-index:2;}
+.game-mc-emoji{font-size:26px;}
+.game-mc-title{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--orange);flex:1;letter-spacing:.5px;}
+.game-mc-body{padding:15px;display:flex;flex-direction:column;gap:13px;}
+.mc-score-row{display:flex;align-items:center;gap:11px;flex-wrap:wrap;}
+.mc-score-disp{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--gold);background:#222;border:2px solid var(--gold);padding:5px 11px;}
+.mc-q-text{background:#222;border-left:4px solid var(--orange);padding:11px 13px;font-size:14px;line-height:1.75;color:#ddd;}
+.mc-q-text strong{color:var(--gold);}
+.mc-feedback{font-family:'Press Start 2P',monospace;font-size:9px;min-height:18px;text-align:center;letter-spacing:.3px;}
+.mc-feedback.correct{color:var(--green);}
+.mc-feedback.wrong{color:var(--red);}
+.mc-next-btn{font-family:'Press Start 2P',monospace;font-size:10px;padding:10px 22px;border:none;cursor:pointer;background:var(--gold);color:#000;box-shadow:0 3px 0 #a07800;transition:transform .1s;align-self:center;}
+.mc-next-btn:hover{transform:translateY(-2px);}
+
+/* OPTS */
+.mc-opts{display:flex;flex-direction:column;gap:7px;}
+.mc-opt{font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;padding:10px 14px;border:3px solid #444;background:#1a1a1a;color:#ddd;cursor:pointer;text-align:left;transition:border-color .15s,background .15s;}
+.mc-opt:hover:not(.locked){border-color:var(--gold);background:#2a2a0a;}
+.mc-opt.selected{border-color:var(--gold);background:#2a2a0a;color:var(--gold);}
+.mc-opt.correct{border-color:var(--green);background:rgba(76,175,80,.12);color:var(--green);}
+.mc-opt.wrong{border-color:var(--red);background:rgba(244,67,54,.08);color:var(--red);}
+.mc-opt.locked{cursor:default;}
+
+/* CHEST */
+.chests-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+.chest-drop{flex:1;min-width:120px;min-height:90px;background:#2a1a0a;border:3px solid var(--wood);display:flex;flex-direction:column;gap:5px;padding:9px;cursor:pointer;transition:border-color .15s;}
+.chest-drop.drag-over{border-color:var(--gold);}
+.chest-drop.correct-chest{border-color:var(--green);}
+.chest-drop.wrong-chest{border-color:var(--red);animation:shake .3s ease;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-5px);}75%{transform:translateX(5px);}}
+.chest-label{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--wood);text-align:center;margin-bottom:3px;}
+.chest-icon{font-size:24px;text-align:center;}
+.chest-items{display:flex;flex-wrap:wrap;gap:4px;min-height:28px;}
+.item-chip{font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;padding:4px 9px;background:#111;border:2px solid #555;color:#ddd;cursor:grab;user-select:none;transition:border-color .15s,transform .1s;}
+.item-chip:hover{border-color:var(--gold);transform:translateY(-2px);}
+.item-chip.dragging{opacity:.4;}
+.item-chip.in-drop{background:rgba(255,215,0,.1);border-color:var(--gold);color:var(--gold);}
+.items-pool{display:flex;flex-wrap:wrap;gap:6px;background:#1a1a1a;border:2px solid #333;padding:9px;min-height:40px;}
+
+/* BLOCK FALL */
+.fall-arena{position:relative;width:100%;height:260px;background:#0a0a1a;border:3px solid #333;overflow:hidden;}
+.fall-block{position:absolute;font-family:'Press Start 2P',monospace;font-size:9px;padding:7px 9px;border:3px solid;cursor:pointer;text-align:center;animation:fallDown linear forwards;line-height:1.5;}
+@keyframes fallDown{0%{transform:translateY(-60px);}100%{transform:translateY(280px);}}
+.fall-block.correct-block{border-color:var(--green);background:rgba(76,175,80,.3);}
+.fall-block.wrong-block{border-color:var(--red);background:rgba(244,67,54,.2);}
+.fall-block.normal-block{border-color:var(--stone);background:#2a2a2a;}
+.fall-q{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--diamond);background:#0a0a1a;border:2px solid #333;padding:9px 13px;text-align:center;line-height:1.8;}
+.miss-count{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--red);}
+
+/* CREEPER */
+.zapper-arena{position:relative;width:100%;height:240px;background:#0a1a0a;border:3px solid #333;overflow:hidden;}
+.creeper{position:absolute;font-size:28px;cursor:pointer;animation:creeperWalk linear forwards;user-select:none;}
+@keyframes creeperWalk{0%{transform:translateX(-50px);}100%{transform:translateX(calc(100vw + 50px));}}
+.creeper-label{font-family:'Press Start 2P',monospace;font-size:6px;text-align:center;background:rgba(0,0,0,.8);padding:2px 4px;border:1px solid #555;color:#fff;margin-top:1px;white-space:nowrap;}
+.zapper-q{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--green);background:#0a1a0a;border:2px solid var(--green);padding:8px 12px;text-align:center;line-height:1.9;}
+
+/* WALL */
+.wall-preview{display:flex;flex-wrap:wrap;gap:4px;background:#111;border:2px solid #333;padding:10px;min-height:50px;justify-content:center;align-items:center;}
+.wall-block-slot{min-width:70px;height:38px;border:3px dashed #444;display:flex;align-items:center;justify-content:center;font-size:11px;color:#555;cursor:pointer;padding:4px;text-align:center;transition:border-color .15s;}
+.wall-block-slot.filled{border-style:solid;border-color:var(--dirt);background:#2a1a0a;color:var(--gold);font-family:'Press Start 2P',monospace;font-size:7px;line-height:1.5;}
+.wall-block-slot.correct-slot{border-color:var(--green);background:rgba(76,175,80,.12);}
+.wall-block-slot.wrong-slot{border-color:var(--red);}
+.wall-choices{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;}
+.wall-choice{font-family:'Nunito',sans-serif;font-size:13px;font-weight:800;padding:8px 13px;background:#2a1a0a;border:3px solid var(--wood);color:var(--gold);cursor:pointer;transition:border-color .15s,transform .1s;}
+.wall-choice:hover:not(.used){border-color:var(--gold);transform:translateY(-2px);}
+.wall-choice.used{opacity:.3;cursor:default;}
+
+/* SIGN */
+.mc-sign{background:#5a3800;border:4px solid #3a2000;padding:12px 15px;font-family:'Press Start 2P',monospace;font-size:9px;color:#ffd;line-height:2.2;text-align:center;}
+
+/* ARROW */
+.target-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+.target{width:100px;height:100px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:'Press Start 2P',monospace;font-size:7px;text-align:center;line-height:1.7;padding:8px;border:8px solid #c0392b;box-shadow:0 0 0 4px #e74c3c,0 0 0 8px #f39c12,0 0 0 12px #f1c40f;background:rgba(255,255,255,.08);color:#fff;transition:transform .1s;}
+.target:hover{transform:scale(1.08);}
+.target.hit{animation:targetHit .3s ease forwards;}
+@keyframes targetHit{0%{transform:scale(1);}50%{transform:scale(1.2);}100%{transform:scale(0);opacity:0;}}
+.target.wrong-target{animation:wobbleT .3s ease;}
+@keyframes wobbleT{0%,100%{transform:rotate(0);}25%{transform:rotate(-5deg);}75%{transform:rotate(5deg);}}
+
+/* ENCHANT */
+.enchant-opts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
+.enchant-opt{font-family:'Press Start 2P',monospace;font-size:8px;letter-spacing:.3px;padding:9px 14px;border:3px solid #6a0dad;background:#1a0030;color:#ce93d8;cursor:pointer;transition:border-color .15s,background .15s,transform .1s;}
+.enchant-opt:hover:not(.locked){border-color:var(--gold);background:#2a1040;transform:translateY(-2px);}
+.enchant-opt.correct{border-color:var(--green);background:rgba(76,175,80,.18);color:var(--green);}
+.enchant-opt.wrong{border-color:var(--red);background:rgba(244,67,54,.08);color:var(--red);}
+.enchant-opt.locked{cursor:default;}
+
+/* GAME RESULT */
+.mc-result-panel{background:#111;border:4px solid var(--gold);padding:20px;text-align:center;display:flex;flex-direction:column;gap:11px;}
+.mc-result-stars{font-size:28px;letter-spacing:6px;}
+.mc-result-title{font-family:'Press Start 2P',monospace;font-size:12px;color:var(--gold);letter-spacing:1px;}
+.mc-result-score{font-family:'Press Start 2P',monospace;font-size:22px;color:var(--diamond);}
+.mc-result-msg{font-size:13px;color:#ccc;font-weight:700;line-height:1.6;}
+.mc-result-btns{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;}
+.mc-retry-btn{font-family:'Press Start 2P',monospace;font-size:8px;padding:9px 16px;border:2px solid var(--green);background:transparent;color:var(--green);cursor:pointer;}
+.mc-retry-btn:hover{background:rgba(76,175,80,.1);}
+
+/* RESULTS SCREEN */
+#results{justify-content:flex-start;padding:24px 13px 42px;gap:16px;align-items:center;background:linear-gradient(180deg,#0a0a1a,#1a2e1a);}
+.results-title{font-family:'Press Start 2P',monospace;font-size:clamp(12px,3.2vw,20px);color:var(--gold);text-shadow:3px 3px 0 #000;text-align:center;letter-spacing:1px;}
+.mc-results-card{background:#111;border:4px solid var(--dirt);padding:18px 16px;max-width:640px;width:100%;display:flex;flex-direction:column;gap:13px;}
+.mc-res-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:7px;}
+.mc-res-stat{background:#1a1a1a;border:2px solid #333;padding:11px;text-align:center;}
+.mc-res-stat-val{font-family:'Press Start 2P',monospace;font-size:20px;line-height:1;}
+.mc-res-stat-lbl{font-size:9px;font-weight:800;color:#555;text-transform:uppercase;letter-spacing:.5px;margin-top:4px;}
+.mc-res-sec{font-family:'Press Start 2P',monospace;font-size:7px;color:#444;letter-spacing:1.5px;text-transform:uppercase;border-bottom:2px solid #222;padding-bottom:5px;}
+.mc-res-row{display:flex;align-items:center;gap:8px;background:#1a1a1a;border:1px solid #252525;padding:7px 9px;}
+.mc-enc-msg{background:rgba(255,215,0,.06);border:3px solid var(--gold);padding:12px 15px;font-family:'Press Start 2P',monospace;font-size:7px;color:var(--gold);text-align:center;line-height:2.2;letter-spacing:.5px;white-space:pre-line;}
+.confetti-c{position:fixed;inset:0;pointer-events:none;z-index:100;}
+.cf{position:absolute;top:-20px;animation:cfFall linear forwards;border-radius:1px;}
+@keyframes cfFall{to{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+@keyframes burstPop{0%{transform:scale(0) translate(0,0);opacity:1;}100%{transform:scale(1) translate(var(--tx),var(--ty));opacity:0;}}
+@media(max-width:500px){.station-grid{grid-template-columns:1fr 1fr;}.chests-row{flex-direction:column;}.target{width:78px;height:78px;}.fall-arena{height:210px;}}
+</style>
+</head>
+<body>
+<div class="stars" id="stars"></div>
+<div class="confetti-c" id="confetti"></div>
+
+<div class="screen active" id="intro">
+  <div class="mc-logo">🌙</div>
+  <h1 class="mc-title px">MINECRAFT<br>GRAMMAR<br>SURVIVE THE NIGHT</h1>
+  <p class="mc-sub">Year 3 Grammar Challenge</p>
+  <div class="dirt-panel" id="storyText">
+    <p><strong>⚠️ NIGHT IS COMING!</strong><br><br>
+    You have just spawned in a new world — no shelter, no tools, nothing! Baron Herobrine has scattered <em>20 Grammar Challenges</em> across the land.<br><br>
+    Complete writing tasks 📖 to gather resources and build your shelter. Play mini-games 🎮 to earn bonus diamonds!<br><br>
+    Watch the <strong>daylight bar</strong> — every station you complete pushes night back further. Complete all 20 before darkness falls!<br><br>
+    📓 Write all task answers in your <strong>exercise book</strong>. Games are played on screen.</p>
+  </div>
+  <button class="speak-mc" id="introSpeakBtn" onclick="speakIntro()">🔊 READ TO ME</button>
+  <div class="day-bar-wrap">
+    <div class="day-bar-label"><span>☀️ DAY</span><span>🌙 NIGHT</span></div>
+    <div class="day-bar-track"><div class="day-bar-fill" style="width:100%"></div></div>
+  </div>
+  <div class="name-wrap">
+    <label>CRAFTER NAME</label>
+    <input class="mc-input" id="crafterName" type="text" placeholder="Your name" maxlength="18" autocomplete="off" onkeydown="if(event.key==='Enter') startGame()">
+  </div>
+  <button class="mc-btn" onclick="startGame()">⛏️ START CRAFTING!</button>
+  <p class="tts-note" id="ttsNote" style="display:none;">REQUIRES GOOGLE CHROME FOR READ-ALOUD</p>
+</div>
+
+<div class="screen" id="mapScreen">
+  <div class="map-header">
+    <span class="map-title">🌙 <span id="headerName"></span>'s WORLD</span>
+    <div class="header-day-bar">
+      <div class="header-day-track"><div class="header-day-fill" id="headerDayFill" style="width:100%"></div></div>
+      <span class="header-day-label" id="headerDayLabel">DAY</span>
+    </div>
+    <span class="done-count" id="doneCount">0/20 💎</span>
+  </div>
+  <div class="map-body" id="mapBody"></div>
+</div>
+
+<div class="modal-overlay" id="taskOverlay" onclick="handleTaskOverlay(event)">
+  <div class="mc-modal">
+    <div class="mc-modal-head">
+      <div class="mc-head-emoji" id="mEmoji"></div>
+      <div class="mc-head-text">
+        <div class="mc-head-title" id="mTitle"></div>
+        <div class="mc-head-topic" id="mTopic"></div>
+      </div>
+      <button class="mc-close" onclick="closeTaskModal()">✕</button>
+    </div>
+    <div class="mc-modal-body" id="modalBody"></div>
+    <div class="mc-modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="gameOverlay">
+  <div class="game-mc-modal" id="gameBox"></div>
+</div>
+
+<div class="screen" id="results">
+  <div style="font-size:66px;filter:drop-shadow(4px 4px 0 #000)">🏆</div>
+  <div class="results-title px">YOU SURVIVED<br>THE NIGHT!</div>
+  <div style="font-family:'Press Start 2P',monospace;font-size:9px;color:var(--green);text-align:center" id="resSubtitle"></div>
+  <div class="mc-results-card" id="resultsCard"></div>
+  <div style="display:flex;gap:11px;flex-wrap:wrap;justify-content:center">
+    <button class="mc-back-btn" onclick="goToMap()">MAP</button>
+    <button class="mc-btn" onclick="resetAll()" style="font-size:9px;padding:10px 20px">🔄 NEW WORLD</button>
+  </div>
+</div>
+
+<script>
+const STATIONS=[
+  {id:0,type:'task',yr2:true,emoji:"📖",title:"Wood Hut\nSentences",topic:"Year 2 — Simple Sentences",
+   instruction:"A sentence needs a <strong>subject</strong> (who/what) and a <strong>verb</strong> (doing word).",
+   example:"Steve built a shelter. ✓\nBuilt a shelter. ✗ (no subject!)",
+   speakText:"Task 1. A sentence must have a subject and a verb. Write S for sentence or F for fragment in your book.",
+   tasks:["Write <strong>S</strong> for Sentence or <strong>F</strong> for Fragment:","<em>a)</em> Steve built a wooden shelter.","<em>b)</em> Ran away from the creeper.","<em>c)</em> The skeleton fired an arrow.","<em>d)</em> Fell into the lava pit.","<em>e)</em> Alex found diamonds underground.","Write <strong>2 sentences</strong> about Minecraft. Circle the subject and underline the verb."],
+   checks:["I identified sentences and fragments","I wrote 2 Minecraft sentences","I circled the subject and underlined the verb"]},
+
+  {id:1,type:'task',yr2:true,emoji:"⛏️",title:"Mining Nouns\n& Verbs",topic:"Year 2 — Nouns and Verbs",
+   instruction:"A <strong>noun</strong> names a person, place or thing. A <strong>verb</strong> is a doing word.",
+   example:"Noun: diamond, creeper   Verb: mine, craft, run",
+   speakText:"Task 2. Draw two columns — Noun and Verb — and sort the words into the correct column in your book.",
+   tasks:["Draw <strong>Noun</strong> and <strong>Verb</strong> columns. Sort these:","<div class='mc-word-bank'><span>creeper</span><span>mine</span><span>diamond</span><span>craft</span><span>shelter</span><span>run</span><span>torch</span><span>build</span><span>sword</span><span>spawn</span></div>","Write <strong>3 sentences</strong> using one noun AND one verb from your list in each."],
+   checks:["I sorted all 10 words correctly","I wrote 3 sentences with nouns and verbs","Each sentence makes sense"]},
+
+  {id:2,type:'task',yr2:true,emoji:"🏠",title:"Shelter Signs",topic:"Year 2 — Capitals & Full Stops",
+   instruction:"Every sentence starts with a <strong>capital letter</strong> and ends with <strong>. ? or !</strong> Names always get a capital.",
+   example:"✓ Steve found a Diamond Sword.\n✗ steve found a diamond sword",
+   speakText:"Task 3. Copy and fix all the mistakes in your book. Add capital letters and correct end punctuation.",
+   tasks:["Copy and fix ALL mistakes:","<em>a)</em> the creeper exploded near steve's house","<em>b)</em> alex mined for diamonds in the dark cave","<em>c)</em> have you ever been to the nether realm","<em>d)</em> watch out there is a zombie behind you","<em>e)</em> herobrine and alex built a castle in minecraftia","Write <strong>2 correct sentences</strong> about a Minecraft adventure."],
+   checks:["I fixed capitals at the start of every sentence","I capitalised all names of people and places","I added correct end punctuation","I wrote 2 correct sentences"]},
+
+  {id:3,type:'task',yr2:true,emoji:"🐑",title:"Sheep Plurals",topic:"Year 2 — Singular & Plural Nouns",
+   instruction:"Most plurals add <strong>-s</strong>. Words ending in -s, -sh, -ch or -x add <strong>-es</strong>.",
+   example:"sword → swords / torch → torches / box → boxes",
+   speakText:"Task 4. Write the plural of each Minecraft word in your book.",
+   tasks:["Write the <strong>plural</strong>:","<em>a)</em> sword &nbsp;<em>b)</em> torch &nbsp;<em>c)</em> sheep &nbsp;<em>d)</em> block &nbsp;<em>e)</em> chest","<em>f)</em> box &nbsp;<em>g)</em> arch &nbsp;<em>h)</em> bush &nbsp;<em>i)</em> creeper &nbsp;<em>j)</em> witch","Write <strong>3 sentences</strong> each with a plural noun underlined."],
+   checks:["I wrote correct plurals for all 10 words","I used -es for words ending in s/sh/ch/x","I wrote 3 sentences with plural nouns underlined"]},
+
+  {id:4,type:'task',emoji:"🌾",title:"Farmland\nConjunctions",topic:"Year 3 — Compound Sentences",
+   instruction:"A <strong>compound sentence</strong> joins two sentences using: <strong>and, but, or, so</strong>.",
+   example:"Steve was tired + he kept mining → Steve was tired <em>but</em> he kept mining.",
+   speakText:"Task 5. Join each pair of sentences using the best conjunction and write them in your book.",
+   tasks:["Join each pair using: <div class='mc-word-bank'><span>and</span><span>but</span><span>or</span><span>so</span></div>","<em>a)</em> Steve was tired. / He kept mining.","<em>b)</em> Alex built a wall. / The creeper blew it up.","<em>c)</em> You can craft a sword. / You can use your fists.","<em>d)</em> It was getting dark. / Steve ran back to shelter.","Write <strong>3 compound sentences</strong> about Minecraft."],
+   checks:["I used a conjunction to join each pair","Both sides of my sentence can stand alone","I wrote 3 compound sentences with different conjunctions"]},
+
+  {id:5,type:'task',emoji:"💎",title:"Diamond\nAdjectives",topic:"Year 3 — Adjectives",
+   instruction:"<strong>Adjectives</strong> describe nouns — size, colour, shape or feeling.",
+   example:"A creeper appeared. → A massive, silent creeper appeared.",
+   speakText:"Task 6. Rewrite each sentence adding at least 2 adjectives. Then write a Minecraft paragraph with 6 adjectives.",
+   tasks:["Rewrite with <strong>at least 2 adjectives</strong>:","<em>a)</em> Steve found a diamond in the cave.","<em>b)</em> A creeper walked through the forest.","<em>c)</em> Alex held a sword and fought the zombie.","<em>d)</em> The shelter kept them safe from the storm.","Write a <strong>paragraph</strong> (4–5 sentences) with <strong>6 adjectives</strong>. Circle each one."],
+   checks:["I added at least 2 adjectives to each sentence","I wrote a paragraph with 6 adjectives","I circled all my adjectives"]},
+
+  {id:6,type:'task',emoji:"🏹",title:"Skeleton\nAdverbs",topic:"Year 3 — Adverbs",
+   instruction:"<strong>Adverbs</strong> describe verbs — they tell us <strong>how, when or where</strong>. Many end in <strong>-ly</strong>.",
+   example:"The skeleton fired an arrow. → The skeleton <em>suddenly</em> fired an arrow.",
+   speakText:"Task 7. Add an adverb to each sentence and sort the word bank into How, When and Where columns.",
+   tasks:["Add an <strong>adverb</strong> and underline it:","<em>a)</em> The creeper exploded _____ .","<em>b)</em> Steve mined _____ through the night.","<em>c)</em> Alex searched _____ for the diamonds.","Sort into <strong>How / When / Where</strong>:","<div class='mc-word-bank'><span>silently</span><span>yesterday</span><span>nearby</span><span>quickly</span><span>soon</span><span>underground</span><span>loudly</span><span>never</span><span>above</span><span>carefully</span></div>"],
+   checks:["I added a suitable adverb to each sentence","I underlined each adverb","I correctly sorted all 10 adverbs"]},
+
+  {id:7,type:'task',emoji:"⚔️",title:"Battle Past\nTense",topic:"Year 3 — Past Tense Verbs",
+   instruction:"Past tense tells what already happened. Add <strong>-ed</strong> to regular verbs. Irregular: fight→fought, run→ran, see→saw.",
+   example:"Steve fights the zombie. → Steve <em>fought</em> the zombie.",
+   speakText:"Task 8. Rewrite each sentence in the past tense in your book. Change every verb.",
+   tasks:["Rewrite in <strong>past tense</strong>:","<em>a)</em> Steve fights the zombie with his sword.","<em>b)</em> Alex runs away and hides in the cave.","<em>c)</em> The creeper sees them and explodes loudly.","<em>d)</em> They build a shelter and light a torch.","Write <strong>4 past tense sentences</strong> about a Minecraft battle. Underline every past tense verb."],
+   checks:["I changed every verb to past tense","I used irregular past tense correctly","I wrote 4 past tense sentences","I underlined all past tense verbs"]},
+
+  {id:8,type:'task',emoji:"🌙",title:"Night Watch\nPronouns",topic:"Year 3 — Pronouns",
+   instruction:"<strong>Pronouns</strong> replace nouns to avoid repetition: <strong>he, she, it, they, we, him, her, them</strong>.",
+   example:"The creeper exploded. The creeper was gone. → The creeper exploded. <em>It</em> was gone.",
+   speakText:"Task 9. Rewrite each passage replacing the underlined repeated nouns with the correct pronouns.",
+   tasks:["Replace underlined words with pronouns:","<em>a)</em> <u>Steve</u> mined all night. <u>Steve</u> found diamonds. <u>Steve</u> put <u>Steve's</u> diamonds in a chest.","<em>b)</em> <u>Alex and Steve</u> heard a hiss. <u>Alex and Steve</u> turned around. A creeper hit <u>Alex and Steve</u>.","<em>c)</em> <u>The skeleton</u> fired an arrow. <u>The skeleton</u> missed. <u>The skeleton</u> fired again.","Write a <strong>paragraph</strong> about a Minecraft mob using pronouns to avoid repetition."],
+   checks:["I replaced repeated nouns with correct pronouns","I chose the right pronoun each time","My paragraph uses pronouns effectively"]},
+
+  {id:9,type:'task',emoji:"🗣️",title:"Villager\nDirect Speech",topic:"Year 3 — Direct Speech",
+   instruction:"Direct speech uses <strong>quotation marks</strong> around exact words. Start with a capital letter.",
+   example:"\"Trade with me!\" said the villager.\nSteve shouted, \"Watch out for the creeper!\"",
+   speakText:"Task 10. Add quotation marks and correct punctuation to each sentence in your book.",
+   tasks:["Add <strong>quotation marks and punctuation</strong>:","<em>a)</em> The villager said I have emeralds to trade","<em>b)</em> Watch out for the lava shouted Alex","<em>c)</em> Steve whispered I can see diamonds down here","<em>d)</em> We need more wood said Alex quickly","Write <strong>4 lines of dialogue</strong> between Steve and Alex escaping from a dungeon."],
+   checks:["I placed quotation marks around spoken words","I capitalised the start of each piece of speech","I added correct punctuation","I wrote 4 lines of correct dialogue"]},
+
+  {id:10,type:'game',gameType:'blockfall',emoji:"⬛",title:"Block\nBreaker!",topic:"Click the correct falling block!"},
+  {id:11,type:'game',gameType:'enchant',emoji:"✨",title:"Enchanting\nTable",topic:"Fill in the blank spell!"},
+  {id:12,type:'game',gameType:'chest',emoji:"📦",title:"Sort the\nChest!",topic:"Drag words to the right chest!"},
+  {id:13,type:'game',gameType:'creeper',emoji:"💚",title:"Creeper\nZapper!",topic:"Zap the wrong creepers!"},
+  {id:14,type:'game',gameType:'wall',emoji:"🧱",title:"Build the\nWall!",topic:"Put the sentence in order!"},
+  {id:15,type:'game',gameType:'sign',emoji:"🪧",title:"Fix the\nSign!",topic:"Spot and fix the error!"},
+  {id:16,type:'game',gameType:'arrow',emoji:"🎯",title:"Arrow\nTarget!",topic:"Hit the correct answer!"},
+  {id:17,type:'game',gameType:'blockfall',emoji:"⬛",title:"Block Blast\nRound 2!",topic:"Harder block breaking!"},
+  {id:18,type:'game',gameType:'enchant',emoji:"✨",title:"Advanced\nEnchanting!",topic:"Harder fill in the blank!"},
+  {id:19,type:'game',gameType:'chest',emoji:"📦",title:"Diamond\nChest Sort!",topic:"Final chest challenge!"},
+];
+
+const BLOCKFALL_QS=[
+  {q:"TAP THE VERB!",items:[{w:"diamond",ok:false},{w:"mined",ok:true},{w:"torch",ok:false},{w:"castle",ok:false}]},
+  {q:"TAP THE ADJECTIVE!",items:[{w:"slowly",ok:false},{w:"glowing",ok:true},{w:"creeper",ok:false},{w:"because",ok:false}]},
+  {q:"TAP THE NOUN!",items:[{w:"quickly",ok:false},{w:"although",ok:false},{w:"shelter",ok:true},{w:"swam",ok:false}]},
+  {q:"TAP THE ADVERB!",items:[{w:"sword",ok:false},{w:"silently",ok:true},{w:"green",ok:false},{w:"and",ok:false}]},
+  {q:"TAP THE CONJUNCTION!",items:[{w:"cave",ok:false},{w:"fought",ok:false},{w:"huge",ok:false},{w:"because",ok:true}]},
+  {q:"TAP PAST TENSE!",items:[{w:"mine",ok:false},{w:"mining",ok:false},{w:"mined",ok:true},{w:"mines",ok:false}]},
+  {q:"TAP THE PROPER NOUN!",items:[{w:"sword",ok:false},{w:"Steve",ok:true},{w:"quickly",ok:false},{w:"dark",ok:false}]},
+  {q:"TAP THE PRONOUN!",items:[{w:"diamond",ok:false},{w:"fought",ok:false},{w:"they",ok:true},{w:"golden",ok:false}]},
+];
+const ENCHANT_QS=[
+  {q:"Steve mined _____ through the night.",opts:["tirelessly","diamond","although","the"],ans:0,expl:"tirelessly = adverb (how he mined)"},
+  {q:"_____ it was cold, Alex kept digging.",opts:["Quickly","Although","Because","Diamond"],ans:1,expl:"Although = shows contrast"},
+  {q:"The _____ creeper crept through the forest.",opts:["mined","silently","silent","and"],ans:2,expl:"silent = adjective describing the creeper"},
+  {q:"Steve and Alex fought until _____ won.",opts:["they","them","their","theirs"],ans:0,expl:"they = subject pronoun"},
+  {q:"Alex _____ diamonds in the deep cave.",opts:["discover","discovering","discovered","discovers"],ans:2,expl:"discovered = past tense verb"},
+  {q:"Steve shouted, _____ out for the lava!\"",opts:["watch","\"Watch","Watch,","'Watch"],ans:1,expl:"\"Watch = opens direct speech with capital"},
+];
+const CHEST_QS=[
+  {label:"Sort into the correct chest!",chests:["NOUN","VERB","ADJECTIVE"],items:[{w:"diamond",c:0},{w:"mine",c:1},{w:"huge",c:2},{w:"creeper",c:0},{w:"craft",c:1},{w:"dark",c:2},{w:"shelter",c:0},{w:"run",c:1},{w:"ancient",c:2}]},
+  {label:"Sort by tense and word type!",chests:["PAST TENSE","PRESENT","ADVERB"],items:[{w:"mined",c:0},{w:"fights",c:1},{w:"silently",c:2},{w:"built",c:0},{w:"crafts",c:1},{w:"quickly",c:2},{w:"fought",c:0},{w:"mines",c:1},{w:"loudly",c:2}]},
+];
+const CREEPER_QS=[
+  {q:"ZAP THE WRONG WORD TYPE!\nKeep NOUNS. Zap everything else!",items:[{w:"diamond",ok:true},{w:"quickly",ok:false},{w:"cave",ok:true},{w:"silently",ok:false},{w:"creeper",ok:true},{w:"because",ok:false}]},
+  {q:"ZAP THE WRONG WORD TYPE!\nKeep VERBS. Zap everything else!",items:[{w:"mine",ok:true},{w:"torch",ok:false},{w:"craft",ok:true},{w:"diamond",ok:false},{w:"run",ok:true},{w:"shelter",ok:false}]},
+];
+const WALL_QS=[
+  {slots:["Steve","mined","the","deep","cave."],blanks:["the","deep","Steve","mined","cave."]},
+  {slots:["Alex","quickly","built","a","shelter."],blanks:["built","quickly","a","Alex","shelter."]},
+  {slots:["The","creeper","silently","crept","closer."],blanks:["silently","The","closer.","crept","creeper"]},
+  {slots:["Steve","and","Alex","fought","bravely."],blanks:["fought","Alex","Steve","bravely.","and"]},
+];
+const SIGN_QS=[
+  {sign:"steve found a diamond sword\nin the old cave.",correct:"Steve found a diamond sword\nin the old cave.",hint:"Capital letter at start + full stop at end"},
+  {sign:"watch out for the creeper\nshouted Alex",correct:"\"Watch out for the creeper!\"\nshouted Alex.",hint:"Add quotation marks + exclamation mark"},
+  {sign:"The massive dark cave was scary\nbut alex was brave",correct:"The massive dark cave was scary\nbut Alex was brave.",hint:"Alex is a proper noun — needs a capital"},
+  {sign:"Yesterday steve mine all night\nand he find three diamonds",correct:"Yesterday Steve mined all night\nand he found three diamonds.",hint:"Steve needs capital. Past tense: mined, found"},
+];
+const ARROW_QS=[
+  {q:"Which sentence is CORRECTLY punctuated?",opts:[{w:"steve ran fast.",ok:false},{w:"Steve ran fast.",ok:true},{w:"Steve ran Fast.",ok:false},{w:"Steve ran fast",ok:false}]},
+  {q:"Which word is the VERB in:\n'The creeper exploded loudly'?",opts:[{w:"creeper",ok:false},{w:"loudly",ok:false},{w:"exploded",ok:true},{w:"the",ok:false}]},
+  {q:"Which is a COMPOUND SENTENCE?",opts:[{w:"Steve ran.",ok:false},{w:"Steve ran but Alex stayed.",ok:true},{w:"Running fast.",ok:false},{w:"The cave.",ok:false}]},
+  {q:"Which is an ADJECTIVE in:\n'The massive dark cave'?",opts:[{w:"cave",ok:false},{w:"the",ok:false},{w:"massive",ok:true},{w:"in",ok:false}]},
+];
+
+let crafterName='',doneStations=new Set(),chipDragIdx=null;
+let activeSpeakBtn=null,ttsState='idle';
+
+function ttsOK(){return 'speechSynthesis' in window;}
+function stopAll(){if(ttsOK())window.speechSynthesis.cancel();resetAllBtns();}
+function resetAllBtns(){document.querySelectorAll('.speak-mc,.mc-speak-btn').forEach(b=>{b.classList.remove('speaking','paused');b.textContent=b.dataset.def||'🔊 READ TO ME';});activeSpeakBtn=null;ttsState='idle';}
+function handleSpeakBtn(btn,text){
+  if(!ttsOK()){document.getElementById('ttsNote').style.display='block';return;}
+  if(activeSpeakBtn===btn){if(ttsState==='playing'){window.speechSynthesis.pause();ttsState='paused';btn.classList.remove('speaking');btn.classList.add('paused');btn.textContent='▶ RESUME';}else{window.speechSynthesis.resume();ttsState='playing';btn.classList.add('speaking');btn.classList.remove('paused');btn.textContent='⏸ PAUSE';}return;}
+  stopAll();activeSpeakBtn=btn;ttsState='playing';btn.classList.add('speaking');btn.textContent='⏸ PAUSE';
+  const u=new SpeechSynthesisUtterance(text);u.rate=0.87;u.pitch=1.05;u.lang='en-AU';
+  u.onend=u.onerror=()=>{btn.classList.remove('speaking','paused');btn.textContent=btn.dataset.def||'🔊 READ TO ME';activeSpeakBtn=null;ttsState='idle';};
+  window.speechSynthesis.speak(u);
+}
+function speakIntro(){
+  const btn=document.getElementById('introSpeakBtn');
+  if(!ttsOK()){document.getElementById('ttsNote').style.display='block';return;}
+  if(activeSpeakBtn===btn){if(ttsState==='playing'){window.speechSynthesis.pause();ttsState='paused';btn.classList.remove('speaking');btn.classList.add('paused');btn.textContent='▶ RESUME';}else{window.speechSynthesis.resume();ttsState='playing';btn.classList.add('speaking');btn.classList.remove('paused');btn.textContent='⏸ PAUSE';}return;}
+  stopAll();activeSpeakBtn=btn;ttsState='playing';btn.classList.add('speaking');btn.textContent='⏸ PAUSE';
+  const u=new SpeechSynthesisUtterance(document.getElementById('storyText').innerText);u.rate=0.87;u.pitch=1.05;u.lang='en-AU';
+  u.onend=u.onerror=()=>{btn.classList.remove('speaking','paused');btn.textContent='🔊 READ TO ME';activeSpeakBtn=null;ttsState='idle';};
+  window.speechSynthesis.speak(u);
+}
+window.addEventListener('load',()=>{if(!ttsOK())document.getElementById('ttsNote').style.display='block';});
+
+(function(){const s=document.getElementById('stars');for(let i=0;i<55;i++){const el=document.createElement('div');el.className='star';const sz=Math.random()*2.5+1;el.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*3+1.5).toFixed(1)}s;animation-delay:${(Math.random()*4).toFixed(1)}s;`;s.appendChild(el);}})();
+
+function showScreen(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);}
+function updateDayBar(){const pct=doneStations.size/STATIONS.length;const fill=Math.round((1-pct)*100);const hdf=document.getElementById('headerDayFill');const hdl=document.getElementById('headerDayLabel');if(hdf)hdf.style.width=fill+'%';if(hdl){hdl.textContent=fill>60?'DAY':fill>30?'DUSK':'NIGHT!';if(fill<=30)hdl.style.color='#f44336';}}
+function startGame(){crafterName=document.getElementById('crafterName').value.trim()||'Crafter';stopAll();showScreen('mapScreen');document.getElementById('headerName').textContent=crafterName;buildMap();}
+
+function buildMap(){
+  updateDayBar();document.getElementById('doneCount').textContent=`${doneStations.size}/20 💎`;
+  const body=document.getElementById('mapBody');body.innerHTML='';
+  const zones=[
+    {label:'🪵  OVERWORLD — Year 2 Warm-Ups',ids:[0,1,2,3,10,11]},
+    {label:'⛏️  MINES — Year 3 Grammar',ids:[4,5,6,12,13]},
+    {label:'🌑  DEEP DARK — Advanced Grammar',ids:[7,8,9,14,15]},
+    {label:'🔥  NETHER — Expert Challenges',ids:[16,17,18,19]},
+  ];
+  zones.forEach(zone=>{
+    const zl=document.createElement('div');zl.className='zone-label';zl.innerHTML=`<div class="zone-line"></div><span>${zone.label}</span><div class="zone-line"></div>`;body.appendChild(zl);
+    const grid=document.createElement('div');grid.className='station-grid';
+    zone.ids.forEach(id=>{
+      const s=STATIONS[id];const isDone=doneStations.has(s.id);
+      const card=document.createElement('div');card.id=`card-${s.id}`;
+      const cls=s.type==='game'?'game-card-mc':s.yr2?'task-card-mc':'task-card-mc';
+      card.className=`station-card ${cls}${isDone?' done':''}`;
+      card.onclick=()=>s.type==='game'?openGame(s.id):openTask(s.id);
+      const badgeCls=s.type==='game'?'badge-game':s.yr2?'badge-yr2':'badge-task';
+      const badgeTxt=s.type==='game'?'🎮 GAME':s.yr2?'YR 2':'YR 3';
+      card.innerHTML=`${isDone?'<div class="done-gem">💎</div>':''}<div class="card-top"><div class="card-emoji">${s.emoji}</div><span class="card-badge ${badgeCls}">${badgeTxt}</span></div><div class="card-title">${s.title}</div><div class="card-topic">${s.topic}</div>`;
+      grid.appendChild(card);
+    });
+    body.appendChild(grid);
+  });
+}
+function updateCards(){document.getElementById('doneCount').textContent=`${doneStations.size}/20 💎`;updateDayBar();STATIONS.forEach(s=>{const c=document.getElementById(`card-${s.id}`);if(!c)return;const cls=s.type==='game'?'game-card-mc':'task-card-mc';c.className=`station-card ${cls}${doneStations.has(s.id)?' done':''}`;if(doneStations.has(s.id)&&!c.querySelector('.done-gem')){const g=document.createElement('div');g.className='done-gem';g.textContent='💎';c.insertBefore(g,c.firstChild);}});}
+
+function openTask(id){
+  const s=STATIONS[id];stopAll();
+  document.getElementById('mEmoji').textContent=s.emoji;document.getElementById('mTitle').textContent=s.title.replace('\n',' ');document.getElementById('mTopic').textContent=s.topic;
+  const body=document.getElementById('modalBody');body.innerHTML='';
+  const tag=document.createElement('div');tag.className='mc-level-tag';tag.style.cssText=s.yr2?'color:#ce93d8;border-color:#9c27b0':'color:var(--grass);border-color:var(--grass)';tag.textContent=s.yr2?'YR 2 WARM-UP':'YR 3 GRAMMAR';body.appendChild(tag);
+  const sb=document.createElement('button');sb.className='mc-speak-btn';sb.dataset.def='🔊 READ TASK';sb.textContent='🔊 READ TASK';sb.onclick=()=>handleSpeakBtn(sb,s.speakText);body.appendChild(sb);
+  const instr=document.createElement('div');instr.className='mc-instr';instr.innerHTML=s.instruction;if(s.example){const ex=document.createElement('span');ex.className='mc-example';ex.innerHTML='// EXAMPLE:\n'+s.example.replace(/\n/g,'\n');instr.appendChild(ex);}body.appendChild(instr);
+  const rem=document.createElement('div');rem.className='mc-book';rem.innerHTML='📓 Write ALL answers in your EXERCISE BOOK!';body.appendChild(rem);
+  const tl=document.createElement('div');tl.className='mc-tasks';s.tasks.forEach(item=>{const d=document.createElement('div');d.className='mc-task-item';d.innerHTML=item;tl.appendChild(d);});body.appendChild(tl);
+  const sc=document.createElement('div');sc.className='mc-self-check';sc.innerHTML='<div class="mc-self-check-title">✅ SELF-CHECK</div>';s.checks.forEach(chk=>{const lb=document.createElement('label');lb.className='mc-check-item';lb.innerHTML=`<input type="checkbox" onchange="this.parentElement.classList.toggle('checked',this.checked)"> ${chk}`;sc.appendChild(lb);});body.appendChild(sc);
+  const footer=document.getElementById('modalFooter');footer.innerHTML='';
+  if(doneStations.has(id)){footer.innerHTML=`<div class="mc-already-done">💎 COMPLETE!</div><button class="mc-back-btn" onclick="closeTaskModal()">← BACK</button>`;}
+  else{const back=document.createElement('button');back.className='mc-back-btn';back.textContent='← BACK';back.onclick=closeTaskModal;footer.appendChild(back);const done=document.createElement('button');done.className=`mc-done-btn${s.yr2?' yr2':''}`;done.textContent='💎 DONE — COLLECT GEM!';done.onclick=()=>completeTask(id);footer.appendChild(done);}
+  document.getElementById('taskOverlay').classList.add('open');
+}
+function handleTaskOverlay(e){if(e.target===document.getElementById('taskOverlay'))closeTaskModal();}
+function closeTaskModal(){stopAll();document.getElementById('taskOverlay').classList.remove('open');}
+function completeTask(id){stopAll();doneStations.add(id);document.getElementById('taskOverlay').classList.remove('open');updateCards();burstPixels();if(doneStations.size===STATIONS.length)setTimeout(showResults,500);}
+
+function openGame(id){const s=STATIONS[id];buildGameModal(s.gameType,s.id);document.getElementById('gameOverlay').classList.add('open');}
+function closeGame(stationId,won){document.getElementById('gameOverlay').classList.remove('open');if(won&&stationId!==null&&!doneStations.has(stationId)){doneStations.add(stationId);updateCards();burstPixels();}if(doneStations.size===STATIONS.length)setTimeout(showResults,500);}
+function buildGameModal(type,stationId){
+  document.getElementById('gameBox').innerHTML='<div style="padding:40px;text-align:center;font-family:Press Start 2P,monospace;font-size:11px;color:#555">LOADING...</div>';
+  setTimeout(()=>{if(type==='blockfall')buildBlockFall(stationId);else if(type==='enchant')buildEnchant(stationId);else if(type==='chest')buildChest(stationId);else if(type==='creeper')buildCreeper(stationId);else if(type==='wall')buildWall(stationId);else if(type==='sign')buildSign(stationId);else if(type==='arrow')buildArrow(stationId);},120);
+}
+
+function buildBlockFall(stationId){
+  const qs=shuffle([...BLOCKFALL_QS]).slice(0,5);let qi=0,score=0,misses=0,timers=[];
+  function render(){
+    const box=document.getElementById('gameBox');if(qi>=qs.length){timers.forEach(clearTimeout);showMCResult(box,score,qs.length,stationId);return;}
+    const q=qs[qi];const items=shuffle([...q.items]);
+    box.innerHTML=`<div class="game-mc-head"><div class="game-mc-emoji">⬛</div><div class="game-mc-title">BLOCK BREAKER!</div><button class="mc-close" onclick="closeGame(null,false);window._bft&&window._bft.forEach(clearTimeout)" style="border:2px solid #555;background:#222">✕</button></div>
+    <div class="game-mc-body"><div class="mc-score-row"><div class="mc-score-disp">⭐ ${score}/${qs.length}</div><div class="miss-count" id="missCount">❤️❤️❤️</div></div>
+    <div class="fall-q">${q.q}</div><div class="fall-arena" id="fallArena"></div><div class="mc-feedback" id="gameFb"></div></div>`;
+    timers=[];window._bft=timers;
+    items.forEach((item,i)=>{
+      const t=setTimeout(()=>{
+        const arena=document.getElementById('fallArena');if(!arena)return;
+        const block=document.createElement('div');block.className='fall-block normal-block';block.textContent=item.w;block.style.left=(8+i*22)+'%';block.style.animationDuration='3.8s';
+        block.onclick=()=>{
+          timers.forEach(clearTimeout);const fb=document.getElementById('gameFb');
+          if(item.ok){block.classList.add('correct-block');if(fb){fb.textContent='✅ CORRECT!';fb.className='mc-feedback correct';}score++;qi++;}
+          else{block.classList.add('wrong-block');if(fb){fb.textContent='❌ WRONG BLOCK!';fb.className='mc-feedback wrong';}misses++;if(misses>=3)qi++;}
+          arena.querySelectorAll('.fall-block').forEach(b=>b.style.animationPlayState='paused');
+          setTimeout(render,800);
+        };
+        arena.appendChild(block);
+        const mt=setTimeout(()=>{if(document.getElementById('fallArena')&&block.parentNode){misses++;const mc=document.getElementById('missCount');if(mc)mc.textContent='❤️'.repeat(Math.max(0,3-misses));if(misses>=3){timers.forEach(clearTimeout);qi++;setTimeout(render,300);}}},3900);
+        timers.push(mt);
+      },i*550);timers.push(t);
+    });window._bft=timers;
+  }
+  render();
+}
+
+function buildEnchant(stationId){
+  const qs=shuffle([...ENCHANT_QS]).slice(0,5);let qi=0,score=0;
+  function render(){
+    const box=document.getElementById('gameBox');if(qi>=qs.length){showMCResult(box,score,qs.length,stationId);return;}
+    const q=qs[qi];
+    box.innerHTML=`<div class="game-mc-head"><div class="game-mc-emoji">✨</div><div class="game-mc-title">ENCHANTING TABLE</div><button class="mc-close" onclick="closeGame(null,false)" style="border:2px solid #555;background:#222">✕</button></div>
+    <div class="game-mc-body"><div class="mc-score-row"><div class="mc-score-disp">⭐ ${score}/${qs.length}</div><div style="font-family:'Press Start 2P',monospace;font-size:7px;color:#666">Q${qi+1}/${qs.length}</div></div>
+    <div class="mc-q-text">${q.q.replace('_____','<span style="color:var(--gold);font-family:Press Start 2P,monospace">_____</span>')}</div>
+    <div class="enchant-opts">${q.opts.map((o,i)=>`<button class="enchant-opt" onclick="checkEnchant(this,${i},${q.ans},'${q.expl.replace(/'/g,"&#39;")}')">${o}</button>`).join('')}</div>
+    <div class="mc-feedback" id="gameFb"></div></div>`;
+    window._enchNext=function(c){if(c)score++;qi++;render();};
+  }
+  render();
+}
+function checkEnchant(btn,chosen,ans,expl){
+  document.querySelectorAll('.enchant-opt').forEach(b=>b.classList.add('locked'));const fb=document.getElementById('gameFb');
+  if(chosen===ans){btn.classList.add('correct');fb.textContent='✅ '+expl;fb.className='mc-feedback correct';}
+  else{btn.classList.add('wrong');document.querySelectorAll('.enchant-opt')[ans].classList.add('correct');fb.textContent='❌ '+expl;fb.className='mc-feedback wrong';}
+  setTimeout(()=>window._enchNext(chosen===ans),1400);
+}
+
+function buildChest(stationId){
+  const q=CHEST_QS[Math.floor(Math.random()*CHEST_QS.length)];const items=shuffle([...q.items]);
+  const box=document.getElementById('gameBox');
+  box.innerHTML=`<div class="game-mc-head"><div class="game-mc-emoji">📦</div><div class="game-mc-title">SORT THE CHEST!</div><button class="mc-close" onclick="closeGame(null,false)" style="border:2px solid #555;background:#222">✕</button></div>
+  <div class="game-mc-body">
+    <div class="mc-q-text"><strong>${q.label}</strong></div>
+    <div class="chests-row">${q.chests.map((ch,ci)=>`<div class="chest-drop" id="chest-${ci}" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="dropToChest(event,${ci})"><div class="chest-icon">📦</div><div class="chest-label">${ch}</div><div class="chest-items" id="chestItems-${ci}"></div></div>`).join('')}</div>
+    <div class="mc-q-text" style="margin-top:8px;font-size:12px">Word Bank — drag to the correct chest:</div>
+    <div class="items-pool" id="itemsPool" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="dropToPool(event)">${items.map((it,i)=>`<div class="item-chip" id="chip-${i}" data-word="${it.w}" data-cat="${it.c}" draggable="true" ondragstart="onChipDragStart(event,${i})" ondragend="onDragEnd(event)">${it.w}</div>`).join('')}</div>
+    <div class="mc-feedback" id="gameFb"></div>
+    <button class="mc-next-btn" onclick="checkChest(${q.chests.length},${q.items.length},${stationId})">✓ CHECK CHESTS!</button>
+  </div>`;
+  window._chestData={items,numChests:q.chests.length,stationId};
+}
+function onChipDragStart(e,i){chipDragIdx=i;e.target.classList.add('dragging');e.dataTransfer.effectAllowed='move';}
+function onDragEnd(e){e.target.classList.remove('dragging');}
+function onDragOver(e){e.preventDefault();e.currentTarget.classList.add('drag-over');}
+function onDragLeave(e){e.currentTarget.classList.remove('drag-over');}
+function dropToChest(e,ci){e.preventDefault();e.currentTarget.classList.remove('drag-over');if(chipDragIdx===null)return;const chip=document.getElementById('chip-'+chipDragIdx);if(!chip)return;chip.remove();chip.classList.add('in-drop');document.getElementById('chestItems-'+ci).appendChild(chip);chipDragIdx=null;}
+function dropToPool(e){e.preventDefault();e.currentTarget.classList.remove('drag-over');if(chipDragIdx===null)return;const chip=document.getElementById('chip-'+chipDragIdx);if(!chip)return;chip.remove();chip.classList.remove('in-drop');document.getElementById('itemsPool').appendChild(chip);chipDragIdx=null;}
+function checkChest(numChests,numItems,stationId){
+  const d=window._chestData;let correct=0;
+  d.items.forEach((it,i)=>{const chip=document.getElementById('chip-'+i);if(!chip)return;for(let ci=0;ci<numChests;ci++){const ch=document.getElementById('chestItems-'+ci);if(ch&&ch.contains(chip)){if(it.c===ci)correct++;break;}}});
+  const fb=document.getElementById('gameFb');const won=correct===numItems;
+  if(won){fb.textContent=`✅ PERFECT! All ${numItems} sorted!`;fb.className='mc-feedback correct';}
+  else{fb.textContent=`${correct}/${numItems} correct!`;fb.className='mc-feedback wrong';}
+  setTimeout(()=>showMCResult(document.getElementById('gameBox'),correct,numItems,won?stationId:null),1200);
+}
+
+function buildCreeper(stationId){
+  const q=CREEPER_QS[Math.floor(Math.random()*CREEPER_QS.length)];const items=shuffle([...q.items]);let score=0,checked=0;const total=items.length;const timers=[];
+  const box=document.getElementById('gameBox');
+  box.innerHTML=`<div class="game-mc-head"><div class="game-mc-emoji">💚</div><div class="game-mc-title">CREEPER ZAPPER!</div><button class="mc-close" onclick="closeGame(null,false);window._czT&&window._czT.forEach(clearTimeout)" style="border:2px solid #555;background:#222">✕</button></div>
+  <div class="game-mc-body"><div class="mc-score-row"><div class="mc-score-disp" id="czScore">⭐ 0/${total}</div></div>
+  <div class="zapper-q">${q.q}</div>
+  <div style="font-family:'Press Start 2P',monospace;font-size:8px;color:#666;text-align:center">Tap each creeper to judge it!</div>
+  <div class="fall-arena" id="czArena" style="height:220px;background:#0a1a0a;cursor:default"></div>
+  <div class="mc-feedback" id="gameFb"></div></div>`;
+  window._czT=timers;
+  items.forEach((item,i)=>{
+    const t=setTimeout(()=>{
+      const arena=document.getElementById('czArena');if(!arena)return;
+      const el=document.createElement('div');el.className='creeper';el.style.cssText=`top:${10+Math.floor(Math.random()*55)}%;animation-duration:${(4.5+Math.random()*3).toFixed(1)}s;`;
+      el.innerHTML=`🟩<div class="creeper-label">${item.w}</div>`;
+      el.onclick=()=>{
+        el.style.pointerEvents='none';checked++;const fb=document.getElementById('gameFb');const sc=document.getElementById('czScore');
+        if(item.ok){el.style.opacity='.2';if(fb){fb.textContent='✅ KEPT IT!';fb.className='mc-feedback correct';}score++;}
+        else{el.style.cssText+=';transform:scale(0);transition:transform .3s;';if(fb){fb.textContent='⚡ ZAPPED!';fb.className='mc-feedback correct';}score++;}
+        if(sc)sc.textContent=`⭐ ${score}/${total}`;
+        if(checked>=total){timers.forEach(clearTimeout);setTimeout(()=>showMCResult(document.getElementById('gameBox'),score,total,stationId),800);}
+      };
+      arena.appendChild(el);
+    },i*650);timers.push(t);
+  });window._czT=timers;
+}
+
+function buildWall(stationId){
+  const qs=shuffle([...WALL_QS]).slice(0,3);let qi=0,score=0;let wallSelWord=null;
+  function render(){
+    const box=document.getElementById('gameBox');if(qi>=qs.length){showMCResult(box,score,qs.length,stationId);return;}
+    const q=qs[qi];let filled=new Array(q.slots.length).fill(null);const shuf=shuffle([...q.blanks]);
+    function rw(){
+      const wa=document.getElementById('wallArea');if(!wa)return;
+      wa.innerHTML=`<div class="wall-preview">${q.slots.map((_,i)=>`<div class="wall-block-slot${filled[i]?' filled':''}" id="wslot-${i}" onclick="wallClickSlot(${i})">${filled[i]||'?'}</div>`).join('')}</div>
+      <div style="font-family:'Press Start 2P',monospace;font-size:7px;color:#666;margin:8px 0 5px">TAP WORD THEN SLOT:</div>
+      <div class="wall-choices">${shuf.map((w,i)=>`<div class="wall-choice${filled.includes(w)?' used':''}" id="wc-${i}" onclick="wallSelWord('${w.replace(/'/g,'&#39;')}')">${w}</div>`).join('')}</div>`;
+      window._wstate={q,filled,shuf,score,qi,qs,render,rw,stationId};
+    }
+    box.innerHTML=`<div class="game-mc-head"><div class="game-mc-emoji">🧱</div><div class="game-mc-title">BUILD THE WALL!</div><button class="mc-close" onclick="closeGame(null,false)" style="border:2px solid #555;background:#222">✕</button></div>
+    <div class="game-mc-body"><div class="mc-score-row"><div class="mc-score-disp">⭐ ${score}/${qs.length}</div><div style="font-family:'Press Start 2P',monospace;font-size:7px;color:#666">WALL ${qi+1}/${qs.length}</div></div>
+    <div id="wallArea"></div><div class="mc-feedback" id="gameFb"></div>
+    <button class="mc-next-btn" onclick="wallCheck()">✓ CHECK WALL!</button></div>`;
+    rw();window._wstate={q,filled,shuf,score,qi,qs,render,rw,stationId};
+  }
+  render();
+}
+let _wallWord=null;
+function wallSelWord(w){_wallWord=w;document.querySelectorAll('.wall-choice').forEach(el=>el.style.borderColor=el.textContent===w?'var(--gold)':'');}
+function wallClickSlot(i){const s=window._wstate;if(!_wallWord)return;s.filled[i]=_wallWord;_wallWord=null;window._wstate=s;s.rw();}
+function wallCheck(){const s=window._wstate;const fb=document.getElementById('gameFb');const ok=s.filled.join(' ')===s.q.slots.join(' ');if(ok){fb.textContent='✅ PERFECT WALL!';fb.className='mc-feedback correct';s.score++;s.qi++;window._wstate=s;setTimeout(()=>s.render(),900);}else{fb.textContent='❌ NOT QUITE — check the order!';fb.className='mc-feedback wrong';}}
+
+function buildSign(stationId){
+  const qs=shuffle([...SIGN_QS]).slice(0,3);let qi=0,score=0;
+  function render(){
+    const box=document.getElementById('gameBox');if(qi>=qs.length){showMCResult(box,score,qs.length,stationId);return;}
+    const q=qs[qi];
+    box.innerHTML=`<div class="game-mc-head"><div class="game-mc-emoji">🪧</div><div class="game-mc-title">FIX THE SIGN!</div><button class="mc-close" onclick="closeGame(null,false)" style="border:2px solid #555;background:#222">✕</button></div>
+    <div class="game-mc-body"><div class="mc-score-row"><div class="mc-score-disp">⭐ ${score}/${qs.length}</div></div>
+    <div class="mc-q-text">This sign has mistakes! Pick the correct version:</div>
+    <div class="mc-sign">${q.sign.replace(/\n/g,'<br>')}</div>
+    <div style="font-family:'Press Start 2P',monospace;font-size:7px;color:#888;background:#222;padding:7px 10px;margin-top:4px">💡 ${q.hint}</div>
+    <div class="mc-opts">
+      <button class="mc-opt" onclick="checkSign(this,0)">A) Keep it as is</button>
+      <button class="mc-opt" onclick="checkSign(this,1)">${q.correct.replace(/\n/g,' ')}</button>
+      <button class="mc-opt" onclick="checkSign(this,2)">ALL CAPS VERSION</button>
+    </div>
+    <div class="mc-feedback" id="gameFb"></div></div>`;
+    window._signState={qs,qi,score,render,stationId};
+  }
+  render();
+}
+function checkSign(btn,chosen){
+  const s=window._signState;document.querySelectorAll('.mc-opt').forEach(b=>b.classList.add('locked'));const fb=document.getElementById('gameFb');const ok=chosen===1;
+  if(ok){btn.classList.add('correct');fb.textContent='✅ SIGN FIXED!';fb.className='mc-feedback correct';s.score++;}
+  else{btn.classList.add('wrong');document.querySelectorAll('.mc-opt')[1].classList.add('correct');fb.textContent='❌ Not quite!';fb.className='mc-feedback wrong';}
+  s.qi++;window._signState=s;setTimeout(()=>s.render(),1300);
+}
+
+function buildArrow(stationId){
+  const qs=shuffle([...ARROW_QS]).slice(0,4);let qi=0,score=0;
+  function render(){
+    const box=document.getElementById('gameBox');if(qi>=qs.length){showMCResult(box,score,qs.length,stationId);return;}
+    const q=qs[qi];
+    box.innerHTML=`<div class="game-mc-head"><div class="game-mc-emoji">🎯</div><div class="game-mc-title">ARROW TARGET!</div><button class="mc-close" onclick="closeGame(null,false)" style="border:2px solid #555;background:#222">✕</button></div>
+    <div class="game-mc-body"><div class="mc-score-row"><div class="mc-score-disp">⭐ ${score}/${qs.length}</div></div>
+    <div class="mc-q-text" style="text-align:center">${q.q.replace(/\n/g,'<br>')}</div>
+    <div class="target-row">${q.opts.map((o,i)=>`<div class="target" id="tgt-${i}" onclick="checkArrow(${i},${o.ok})">${o.w}</div>`).join('')}</div>
+    <div class="mc-feedback" id="gameFb"></div></div>`;
+    window._arrowNext=function(ok){if(ok)score++;qi++;render();};
+  }
+  render();
+}
+function checkArrow(i,ok){
+  document.querySelectorAll('.target').forEach(t=>t.style.pointerEvents='none');const fb=document.getElementById('gameFb');
+  if(ok){document.getElementById('tgt-'+i).classList.add('hit');fb.textContent='🏹 BULLSEYE!';fb.className='mc-feedback correct';}
+  else{document.getElementById('tgt-'+i).classList.add('wrong-target');fb.textContent='❌ MISS!';fb.className='mc-feedback wrong';}
+  setTimeout(()=>window._arrowNext(ok),1000);
+}
+
+function showMCResult(box,score,total,stationId){
+  const won=score>=Math.ceil(total*.5);const stars=score===total?'⭐⭐⭐':score>=total*.66?'⭐⭐':score>0?'⭐':'';
+  const msg=score===total?'PERFECT! Diamond crafter!':score>=total*.66?'GREAT WORK!':'Keep practising!';
+  box.innerHTML=`<div class="game-mc-head"><div class="game-mc-emoji">${won?'🏆':'⛏️'}</div><div class="game-mc-title">GAME OVER!</div><button class="mc-close" onclick="closeGame(${stationId},${won})" style="border:2px solid #555;background:#222">✕</button></div>
+  <div class="game-mc-body"><div class="mc-result-panel">
+    <div class="mc-result-stars">${stars}</div>
+    <div class="mc-result-title">${msg}</div>
+    <div class="mc-result-score">${score} / ${total}</div>
+    <div class="mc-result-msg">${won&&stationId!==null?'💎 GEM COLLECTED!':'Score 50%+ to earn the gem!'}</div>
+    <div class="mc-result-btns">
+      ${!won&&stationId!==null?`<button class="mc-retry-btn" onclick="openGame(${stationId})">🔄 RETRY</button>`:''}
+      <button class="mc-next-btn" onclick="closeGame(${stationId},${won})">← MAP</button>
+    </div>
+  </div></div>`;
+  if(won)burstPixels();
+}
+
+function showResults(){
+  showScreen('results');document.getElementById('resSubtitle').textContent=crafterName+' — ALL 20 GEMS!';
+  const tasks=STATIONS.filter(s=>s.type==='task'&&doneStations.has(s.id)).length;
+  const games=STATIONS.filter(s=>s.type==='game'&&doneStations.has(s.id)).length;
+  document.getElementById('resultsCard').innerHTML=`
+    <div class="mc-res-stats">
+      <div class="mc-res-stat"><div class="mc-res-stat-val" style="color:var(--gold)">${doneStations.size}</div><div class="mc-res-stat-lbl">Total Gems</div></div>
+      <div class="mc-res-stat"><div class="mc-res-stat-val" style="color:var(--grass)">${tasks}</div><div class="mc-res-stat-lbl">Tasks Done</div></div>
+      <div class="mc-res-stat"><div class="mc-res-stat-val" style="color:var(--orange)">${games}</div><div class="mc-res-stat-lbl">Games Won</div></div>
+    </div>
+    <div class="mc-res-sec">ALL STATIONS</div>
+    <div style="display:flex;flex-direction:column;gap:5px">
+      ${STATIONS.map(s=>`<div class="mc-res-row"><div style="font-size:17px">${s.emoji}</div><div style="flex:1"><div style="font-family:'Press Start 2P',monospace;font-size:8px;color:#ccc;line-height:1.5">${s.title.replace('\n',' ')}</div><div style="font-size:9px;color:#555">${s.type==='game'?'GAME':s.yr2?'YR 2':'YR 3'}</div></div><div style="font-size:14px">${doneStations.has(s.id)?'💎':'⬜'}</div></div>`).join('')}
+    </div>
+    <div class="mc-enc-msg">YOU SURVIVED THE NIGHT!\n${crafterName} mastered grammar\nand outsmarted HEROBRINE! ⭐</div>`;
+  launchConfetti();
+}
+function goToMap(){showScreen('mapScreen');buildMap();}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function burstPixels(){const cols=['#FFD700','#5D9E2F','#4FC3F7','#FF9800','#9C27B0'];for(let i=0;i<16;i++){const p=document.createElement('div');p.style.cssText=`position:fixed;pointer-events:none;z-index:300;border-radius:1px;animation:burstPop .65s ease forwards;left:50%;top:50%;width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;background:${cols[Math.floor(Math.random()*cols.length)]};--tx:${(Math.random()*240-120).toFixed(0)}px;--ty:${(Math.random()*240-120).toFixed(0)}px;`;document.body.appendChild(p);setTimeout(()=>p.remove(),700);}}
+function launchConfetti(){const c=document.getElementById('confetti');c.innerHTML='';const cols=['#FFD700','#5D9E2F','#4FC3F7','#FF9800','#9C27B0','#f44336'];for(let i=0;i<180;i++){const p=document.createElement('div');p.className='cf';const sz=Math.random()*10+4;p.style.cssText=`left:${Math.random()*100}%;width:${sz}px;height:${sz}px;background:${cols[Math.floor(Math.random()*cols.length)]};animation-duration:${(Math.random()*3+2).toFixed(1)}s;animation-delay:${(Math.random()*2).toFixed(1)}s;border-radius:${Math.random()>.6?'50%':'0'};`;c.appendChild(p);}setTimeout(()=>c.innerHTML='',8000);}
+function resetAll(){stopAll();doneStations.clear();document.getElementById('crafterName').value='';showScreen('intro');}
+</script>
+</body>
+</html>
