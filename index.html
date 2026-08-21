@@ -405,7 +405,7 @@ const ENCHANT_QS=[
   {q:"The _____ creeper crept through the forest.",opts:["mined","silently","silent","and"],ans:2,expl:"silent = adjective describing the creeper"},
   {q:"Steve and Alex fought until _____ won.",opts:["they","them","their","theirs"],ans:0,expl:"they = subject pronoun"},
   {q:"Alex _____ diamonds in the deep cave.",opts:["discover","discovering","discovered","discovers"],ans:2,expl:"discovered = past tense verb"},
-  {q:"Steve shouted, _____ out for the lava!\"",opts:["watch","\"Watch","Watch,","'Watch"],ans:1,expl:"\"Watch = opens direct speech with capital"},
+  {q:"Steve shouted, _____ out for the lava!",opts:["watch","Watch (capital)","Watch,","'Watch"],ans:1,expl:"\"Watch = opens direct speech with capital"},
 ];
 const CHEST_QS=[
   {label:"Sort into the correct chest!",chests:["NOUN","VERB","ADJECTIVE"],items:[{w:"diamond",c:0},{w:"mine",c:1},{w:"huge",c:2},{w:"creeper",c:0},{w:"craft",c:1},{w:"dark",c:2},{w:"shelter",c:0},{w:"run",c:1},{w:"ancient",c:2}]},
@@ -531,7 +531,7 @@ function buildBlockFall(stationId){
     items.forEach((item,i)=>{
       const t=setTimeout(()=>{
         const arena=document.getElementById('fallArena');if(!arena)return;
-        const block=document.createElement('div');block.className='fall-block normal-block';block.textContent=item.w;block.style.left=(8+i*22)+'%';block.style.animationDuration='3.8s';
+        const block=document.createElement('div');block.className='fall-block normal-block';block.textContent=item.w;block.style.left=(8+i*22)+'%';block.style.animationDuration='5.5s';
         block.onclick=()=>{
           timers.forEach(clearTimeout);const fb=document.getElementById('gameFb');
           if(item.ok){block.classList.add('correct-block');if(fb){fb.textContent='✅ CORRECT!';fb.className='mc-feedback correct';}score++;qi++;}
@@ -542,7 +542,7 @@ function buildBlockFall(stationId){
         arena.appendChild(block);
         const mt=setTimeout(()=>{if(document.getElementById('fallArena')&&block.parentNode){misses++;const mc=document.getElementById('missCount');if(mc)mc.textContent='❤️'.repeat(Math.max(0,3-misses));if(misses>=3){timers.forEach(clearTimeout);qi++;setTimeout(render,300);}}},3900);
         timers.push(mt);
-      },i*550);timers.push(t);
+      },i*900);timers.push(t);
     });window._bft=timers;
   }
   render();
@@ -611,7 +611,7 @@ function buildCreeper(stationId){
   items.forEach((item,i)=>{
     const t=setTimeout(()=>{
       const arena=document.getElementById('czArena');if(!arena)return;
-      const el=document.createElement('div');el.className='creeper';el.style.cssText=`top:${10+Math.floor(Math.random()*55)}%;animation-duration:${(4.5+Math.random()*3).toFixed(1)}s;`;
+      const el=document.createElement('div');el.className='creeper';el.style.cssText=`top:${10+Math.floor(Math.random()*55)}%;animation-duration:${(7+Math.random()*4).toFixed(1)}s;`;
       el.innerHTML=`🟩<div class="creeper-label">${item.w}</div>`;
       el.onclick=()=>{
         el.style.pointerEvents='none';checked++;const fb=document.getElementById('gameFb');const sc=document.getElementById('czScore');
@@ -621,12 +621,12 @@ function buildCreeper(stationId){
         if(checked>=total){timers.forEach(clearTimeout);setTimeout(()=>showMCResult(document.getElementById('gameBox'),score,total,stationId),800);}
       };
       arena.appendChild(el);
-    },i*650);timers.push(t);
+    },i*1100);timers.push(t);
   });window._czT=timers;
 }
 
 function buildWall(stationId){
-  const qs=shuffle([...WALL_QS]).slice(0,3);let qi=0,score=0;let wallSelWord=null;
+  const qs=shuffle([...WALL_QS]).slice(0,3);let qi=0,score=0;
   function render(){
     const box=document.getElementById('gameBox');if(qi>=qs.length){showMCResult(box,score,qs.length,stationId);return;}
     const q=qs[qi];let filled=new Array(q.slots.length).fill(null);const shuf=shuffle([...q.blanks]);
@@ -645,10 +645,31 @@ function buildWall(stationId){
   }
   render();
 }
-let _wallWord=null;
+var _wallWord=null;
 function wallSelWord(w){_wallWord=w;document.querySelectorAll('.wall-choice').forEach(el=>el.style.borderColor=el.textContent===w?'var(--gold)':'');}
-function wallClickSlot(i){const s=window._wstate;if(!_wallWord)return;s.filled[i]=_wallWord;_wallWord=null;window._wstate=s;s.rw();}
-function wallCheck(){const s=window._wstate;const fb=document.getElementById('gameFb');const ok=s.filled.join(' ')===s.q.slots.join(' ');if(ok){fb.textContent='✅ PERFECT WALL!';fb.className='mc-feedback correct';s.score++;s.qi++;window._wstate=s;setTimeout(()=>s.render(),900);}else{fb.textContent='❌ NOT QUITE — check the order!';fb.className='mc-feedback wrong';}}
+function wallClickSlot(i){
+  var s=window._wstate;if(!s||!_wallWord)return;
+  s.filled[i]=_wallWord;_wallWord=null;window._wstate=s;
+  var wa=document.getElementById('wallArea');if(!wa)return;
+  var sh='<div class="wall-preview">';
+  s.q.slots.forEach(function(_,si){
+    sh+='<div class="wall-block-slot'+(s.filled[si]?' filled':'')+'" id="wslot-'+si+'" onclick="wallClickSlot('+si+')">'+(s.filled[si]||'?')+'</div>';
+  });
+  sh+='</div><div style="font-family:monospace;font-size:10px;color:#666;margin:8px 0 4px;text-align:center">TAP A WORD, THEN TAP A SLOT</div><div class="wall-choices">';
+  s.shuf.forEach(function(w,wi){
+    var used=s.filled.includes(w);
+    sh+='<div class="wall-choice'+(used?' used':'')+'" onclick="wallSelWord_safe('+wi+')">'+w+'</div>';
+  });
+  sh+='</div>';
+  wa.innerHTML=sh;
+}
+function wallSelWord_safe(wi){
+  var s=window._wstate;if(!s)return;
+  _wallWord=s.shuf[wi];
+  document.querySelectorAll('.wall-choice').forEach(function(el,i){el.style.borderColor=i===wi?'var(--gold)':'';});
+}
+
+function wallCheck(){if(!window._wstate)return;const s=window._wstate;const fb=document.getElementById('gameFb');const ok=s.filled.join(' ')===s.q.slots.join(' ');if(ok){fb.textContent='✅ PERFECT WALL!';fb.className='mc-feedback correct';s.score++;s.qi++;window._wstate=s;setTimeout(()=>s.render(),900);}else{fb.textContent='❌ NOT QUITE — check the order!';fb.className='mc-feedback wrong';}}
 
 function buildSign(stationId){
   const qs=shuffle([...SIGN_QS]).slice(0,3);let qi=0,score=0;
@@ -671,10 +692,28 @@ function buildSign(stationId){
   render();
 }
 function checkSign(btn,chosen){
-  const s=window._signState;document.querySelectorAll('.mc-opt').forEach(b=>b.classList.add('locked'));const fb=document.getElementById('gameFb');const ok=chosen===1;
-  if(ok){btn.classList.add('correct');fb.textContent='✅ SIGN FIXED!';fb.className='mc-feedback correct';s.score++;}
-  else{btn.classList.add('wrong');document.querySelectorAll('.mc-opt')[1].classList.add('correct');fb.textContent='❌ Not quite!';fb.className='mc-feedback wrong';}
-  s.qi++;window._signState=s;setTimeout(()=>s.render(),1300);
+  if(!window._signState)return;
+  const s=window._signState;
+  // lock all buttons
+  document.querySelectorAll('.mc-opt').forEach(b=>b.classList.add('locked'));
+  const fb=document.getElementById('gameFb');
+  const ok=chosen===1;
+  if(ok){
+    btn.classList.add('correct');
+    fb.textContent='✅ SIGN FIXED!';fb.className='mc-feedback correct';
+    s.score++;
+  } else {
+    btn.classList.add('wrong');
+    // highlight the correct one (index 1)
+    const opts=document.querySelectorAll('.mc-opt');
+    if(opts[1])opts[1].classList.add('correct');
+    fb.textContent='❌ Not quite!';fb.className='mc-feedback wrong';
+  }
+  s.qi++;
+  window._signState=s;
+  setTimeout(()=>{
+    if(window._signState&&window._signState.render)window._signState.render();
+  },1400);
 }
 
 function buildArrow(stationId){
